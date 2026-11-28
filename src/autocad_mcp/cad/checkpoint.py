@@ -181,7 +181,12 @@ def require_dead(pid):
     if type(pid) is not int or pid <= 0:
         raise ValueError("CHECKPOINT_OWNER_PID_REQUIRED")
     try:
-        handle = win32api.OpenProcess(win32con.PROCESS_QUERY_INFORMATION, False, pid)
+        # GetExitCodeProcess requires only limited query rights on supported
+        # Windows versions. An exited process object may reject broader rights
+        # while still exposing its authoritative exit status with these rights.
+        handle = win32api.OpenProcess(
+            win32con.PROCESS_QUERY_LIMITED_INFORMATION, False, pid
+        )
     except pywintypes.error as error:
         if error.winerror == 87:  # ERROR_INVALID_PARAMETER: PID absent.
             return

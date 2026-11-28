@@ -331,6 +331,48 @@ def test_actual_running_owner_is_rejected():
         require_dead(os.getpid())
 
 
+@pytest.mark.parametrize(
+    "state", ["exited", "active", "missing", "denied", "query-failed"]
+)
+def test_owner_exit_uses_limited_query_rights_and_stays_fail_closed(monkeypatch, state):
+    import pywintypes
+    import win32api
+    import win32con
+    import win32process
+
+    closed = []
+    handle = SimpleNamespace(Close=lambda: closed.append(True))
+
+    def open_process(rights, inherit, pid):
+        assert rights == win32con.PROCESS_QUERY_LIMITED_INFORMATION
+        assert inherit is False and pid == 12345
+        if state in {"missing", "denied"}:
+            raise pywintypes.error(
+                87 if state == "missing" else 5, "OpenProcess", state
+            )
+        return handle
+
+    def exit_code(observed):
+        assert observed is handle
+        if state == "query-failed":
+            raise pywintypes.error(5, "GetExitCodeProcess", "denied")
+        return 259 if state == "active" else 0
+
+    monkeypatch.setattr(win32api, "OpenProcess", open_process)
+    monkeypatch.setattr(win32process, "GetExitCodeProcess", exit_code)
+    if state in {"active", "denied"}:
+        with pytest.raises(
+            ValueError, match="OWNER_STILL_RUNNING|OWNER_STATE_UNAVAILABLE"
+        ):
+            cp.require_dead(12345)
+    elif state == "query-failed":
+        with pytest.raises(pywintypes.error):
+            cp.require_dead(12345)
+    else:
+        cp.require_dead(12345)
+    assert closed == ([] if state in {"missing", "denied"} else [True])
+
+
 def test_postflight_failure_revokes_owned_and_invalidates_result(recovery, monkeypatch):
     original = recovery.conn.binding
     calls = []
