@@ -196,7 +196,7 @@ class COMBackend:
                 affected = dict(created=[],modified=[],deleted=[],complete=True)
                 if operation in {"draw_line","draw_circle","draw_text","draw_polyline"}:
                     affected["created"] = [str(result)]
-                if operation in {"move_entity","delete_entity"}:
+                if operation in {"move_entity","refit_text","delete_entity"}:
                     affected["deleted" if operation=="delete_entity" else "modified"] = [str(args["object_id"])]
                 self.journal.update(request_id, observation="pending", affected_entities=affected)
                 if operation == "query_verification_entities":

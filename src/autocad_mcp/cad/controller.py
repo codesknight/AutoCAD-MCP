@@ -155,6 +155,25 @@ class CADController:
             self._fit_created_text(text_obj, fit_box, rotation)
         return self._entity_id(text_obj)
 
+    def refit_text(self, object_id: int, fit_box: list[float], expected_text: str) -> int:
+        """Refit an existing XY single-line label; never change its literal text."""
+        from autocad_mcp.cad.capture import prop
+        from autocad_mcp.cad.query import CADQuery
+
+        if len(fit_box) != 4 or not all(math.isfinite(v) for v in fit_box) or fit_box[0] >= fit_box[2] or fit_box[1] >= fit_box[3]:
+            raise ValueError("TEXT_FIT_BOX_INVALID")
+        entity = CADQuery(self.connection)._find_entity(object_id)
+        if prop(entity, "ObjectName") != "AcDbText" or prop(entity, "TextString") != expected_text:
+            raise ValueError("TEXT_REFIT_IDENTITY_MISMATCH")
+        if prop(entity, "OwnerID") != prop(self.connection.model_space, "ObjectID"):
+            raise ValueError("TEXT_REFIT_MODELSPACE_REQUIRED")
+        self._validate_layer(prop(entity, "Layer"))
+        rotation = math.degrees(prop(entity, "Rotation"))
+        if abs(rotation / 90 - round(rotation / 90)) > 1e-8 or list(prop(entity, "Normal")) != [0, 0, 1] or prop(entity, "Alignment") != 0:
+            raise ValueError("TEXT_REFIT_UNSUPPORTED_FRAME")
+        self._fit_created_text(entity, fit_box, rotation)
+        return self._entity_id(entity)
+
     @staticmethod
     def _fit_created_text(entity, box, rotation):
         import pythoncom

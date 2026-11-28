@@ -11,7 +11,7 @@ from autocad_mcp.cad.errors import UnsupportedOperationError
 
 CONTROLLER_OPERATIONS = frozenset({
     "draw_line", "draw_circle", "draw_arc", "draw_rectangle", "draw_text",
-    "draw_mtext", "draw_polyline", "draw_hatch", "add_dimension", "insert_block",
+    "refit_text", "draw_mtext", "draw_polyline", "draw_hatch", "add_dimension", "insert_block",
     "create_layer", "set_layer_properties", "list_blocks", "save_drawing",
     "export_current_view",
 })

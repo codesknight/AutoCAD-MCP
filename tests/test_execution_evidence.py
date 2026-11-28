@@ -73,6 +73,87 @@ def submit(backend,binding,request_id="line",**extra):
         instance_id=binding["instance_id"],document_id=binding["document_id"],**extra)
 
 
+def test_refit_existing_label_records_modified_id_and_rejects_literal_mismatch(fixture_backend, monkeypatch):
+    from autocad_mcp.cad.execution import set_property
+
+    backend, session, binding = fixture_backend
+    entity = SimpleNamespace(ObjectID=99, ObjectName="AcDbText", TextString="label", Rotation=0, Normal=(0,0,1), Alignment=0, Height=10, OwnerID=77, Layer="text")
+    session.connection.model_space.ObjectID = 77
+    session.connection.document.Layers = SimpleNamespace(Item=lambda name: SimpleNamespace(Lock=False, Freeze=False))
+    session.connection.document.ObjectIdToObject = lambda oid: entity
+    calls = []
+    def fit(target, box, rotation):
+        calls.append((box, rotation))
+        set_property(target, "Height", 5)
+    monkeypatch.setattr(session.controller, "_fit_created_text", fit)
+    payload = dict(object_id=99, fit_box=[0,0,20,5], expected_text="label")
+    result = backend.execute_evidenced("refit_text", payload, request_id="refit", instance_id=binding["instance_id"], document_id=binding["document_id"])
+    assert result["receipt"]["status"] == "succeeded"
+    assert result["receipt"]["affected_entities"] == dict(created=[], modified=["99"], deleted=[], complete=True)
+    backend.execute_evidenced("refit_text", payload, request_id="refit", instance_id=binding["instance_id"], document_id=binding["document_id"])
+    assert len(calls) == 1
+    rejected = backend.execute_evidenced("refit_text", {**payload, "expected_text":"other"}, request_id="wrong-text", instance_id=binding["instance_id"], document_id=binding["document_id"])
+    assert rejected["receipt"]["stage"] == "not_dispatched"
+    assert not rejected["receipt"]["native_invoked"]
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("change", ["kind", "rotation", "normal", "alignment", "owner", "locked", "box"])
+def test_refit_preconditions_reject_before_native_mutation(fixture_backend, monkeypatch, change):
+    backend, session, binding = fixture_backend
+    entity = SimpleNamespace(ObjectID=99, ObjectName="AcDbText", TextString="label", Rotation=0, Normal=(0,0,1), Alignment=0, Height=10, OwnerID=77, Layer="text")
+    session.connection.model_space.ObjectID = 77
+    session.connection.document.Layers = SimpleNamespace(Item=lambda name: SimpleNamespace(Lock=change=="locked", Freeze=False))
+    session.connection.document.ObjectIdToObject = lambda oid: entity
+    if change == "kind":
+        entity.ObjectName = "AcDbCircle"
+    if change == "rotation":
+        entity.Rotation = 0.3
+    if change == "normal":
+        entity.Normal = (1,0,0)
+    if change == "alignment":
+        entity.Alignment = 1
+    if change == "owner":
+        entity.OwnerID = 88
+    monkeypatch.setattr(session.controller,"_fit_created_text",lambda *args: pytest.fail("Rejected request mutated Native text"))
+    result=backend.execute_evidenced("refit_text",dict(object_id=99,fit_box=[0,0,-1,5] if change=="box" else [0,0,20,5],expected_text="label"),request_id="refused-"+change,instance_id=binding["instance_id"],document_id=binding["document_id"])
+    assert result["receipt"]["stage"] == "not_dispatched"
+    assert not result["receipt"]["native_invoked"]
+
+
+def test_refit_lost_native_setter_ack_stays_unknown_without_replay(fixture_backend, monkeypatch):
+    from autocad_mcp.cad.execution import set_property
+
+    backend, session, binding = fixture_backend
+    class Label:
+        ObjectID=99
+        ObjectName="AcDbText"
+        TextString="label"
+        Rotation=0
+        Normal=(0,0,1)
+        Alignment=0
+        OwnerID=77
+        Layer="text"
+        calls=0
+        @property
+        def Height(self): return 10
+        @Height.setter
+        def Height(self, value):
+            self.calls += 1
+            raise RuntimeError("native setter may have applied; acknowledgement lost")
+    entity=Label()
+    session.connection.model_space.ObjectID=77
+    session.connection.document.Layers=SimpleNamespace(Item=lambda name:SimpleNamespace(Lock=False,Freeze=False))
+    session.connection.document.ObjectIdToObject=lambda oid:entity
+    monkeypatch.setattr(session.controller,"_fit_created_text",lambda target,box,rotation:set_property(target,"Height",5))
+    args=dict(object_id=99,fit_box=[0,0,20,5],expected_text="label")
+    result=backend.execute_evidenced("refit_text",args,request_id="lost-refit",instance_id=binding["instance_id"],document_id=binding["document_id"])
+    assert result["receipt"]["stage"] == "result_unknown"
+    assert result["receipt"]["native_invoked"] and not result["receipt"]["native_acknowledged"]
+    backend.execute_evidenced("refit_text",args,request_id="lost-refit",instance_id=binding["instance_id"],document_id=binding["document_id"])
+    assert entity.calls == 1
+
+
 def test_same_name_switch_rejected_before_mutation(fixture_backend):
     backend,session,binding=fixture_backend
     conn=session.connection
@@ -331,6 +412,31 @@ def test_actual_mcp_receipt_is_error_but_preserves_correlated_facts(fixture_back
             queried=await client.call_tool("get_execution_status",dict(instance_id=binding["instance_id"],request_id="mcp-lost"))
             assert not queried.isError and queried.structuredContent==receipt
     asyncio.run(run());state.close_backend()
+
+
+def test_actual_mcp_refit_protocol_preserves_modified_identity(fixture_backend, monkeypatch):
+    from autocad_mcp.cad.execution import set_property
+
+    backend, session, binding = fixture_backend
+    entity=SimpleNamespace(ObjectID=99,ObjectName="AcDbText",TextString="label",Rotation=0,Normal=(0,0,1),Alignment=0,OwnerID=77,Layer="text",Height=10)
+    session.connection.model_space.ObjectID=77
+    session.connection.document.Layers=SimpleNamespace(Item=lambda name:SimpleNamespace(Lock=False,Freeze=False))
+    session.connection.document.ObjectIdToObject=lambda oid:entity
+    monkeypatch.setattr(session.controller,"_fit_created_text",lambda target,box,rotation:set_property(target,"Height",5))
+    state.close_backend();monkeypatch.setattr(state,"create_backend",lambda _:backend)
+    async def run():
+        async with create_connected_server_and_client_session(mcp) as client:
+            result=await client.call_tool("execute_observed_operation",dict(instance_id=binding["instance_id"],document_id=binding["document_id"],request_id="mcp-refit",operation="refit_text",arguments=dict(object_id=99,fit_box=[0,0,20,5],expected_text="label")))
+            assert not result.isError
+            receipt=result.structuredContent["receipt"]
+            assert receipt["stage"]=="completed" and receipt["native_acknowledged"]
+            assert receipt["affected_entities"]==dict(created=[],modified=["99"],deleted=[],complete=True)
+            queried=await client.call_tool("get_execution_status",dict(instance_id=binding["instance_id"],request_id="mcp-refit"))
+            assert queried.structuredContent==receipt
+    try:
+        asyncio.run(run())
+    finally:
+        state.close_backend()
 
 
 @pytest.mark.parametrize("failures", [0, 2, 100])
