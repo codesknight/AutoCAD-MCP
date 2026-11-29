@@ -6,4 +6,4 @@
 
 依据：[Microsoft QueryFullProcessImageNameW](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-queryfullprocessimagenamew)允许有限查询权限句柄，flags=0返回Win32完整映像路径。
 
-38个checkpoint测试通过，涵盖不同映像、相同映像、查询失败、缺文件、无原路径、非法路径及双阶段检查。全量结果见协同Cader当日测试记录；真实原始图恢复及整图验收仍待执行，不以Native进程身份核验冒充图纸通过。
+38个checkpoint测试通过，涵盖不同映像、相同映像、查询失败、缺文件、无原路径、非法路径及双阶段检查。全量365 passed / 34 skipped。真实原始图的新恢复请求已成功返回3620实体完整映射（已接入Cader），本地恢复预检及副本校验实机通过；整图视觉与最终文件验收仍在进行，不以恢复通过冒充图纸质量通过。

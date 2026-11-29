@@ -37,7 +37,7 @@
 }
 ```
 
-示例 entities 仅展示容器；真实授权必须放入保存时实际导出的全部实体，不能以空数组代替原图。快照摘要算法为 UTF-8 JSON、sort_keys=true、ensure_ascii=false、separators=(',',':')、allow_nan=false 的 SHA-256；原文件/JSONL 摘要则按原始字节计算。源根/输出根必须存在、绝对本地路径，无 `..`/UNC/reparse/link；源必须在允许根内且为实际 DWG。PID 不存在才允许恢复，PID 被复用或无法确认时保守拒绝。
+示例 entities 仅展示容器；真实授权必须放入保存时实际导出的全部实体，不能以空数组代替原图。快照摘要算法为 UTF-8 JSON、sort_keys=true、ensure_ascii=false、separators=(',',':')、allow_nan=false 的 SHA-256；原文件/JSONL 摘要则按原始字节计算。源根/输出根必须存在、绝对本地路径，无 `..`/UNC/reparse/link；源必须在允许根内且为实际 DWG。PID 不存在或原进程已退出才允许恢复；未提供后述经审核原映像身份时，PID 被复用或无法确认均保守拒绝。
 
 授予权限后仍只复制源文件，原文件在复制/Open/校验期间以 Windows share-read-only 句柄保持禁止写入/删除。输出为独占 checkpoint-UUID/working-UUID.dwg。原生 Open 只执行一次；必须观察到唯一新文档、实际路径/读写状态/活动身份正确。逐 Handle 比对类型及该版本所有几何字段，要求完整一一映射；不按顺序、bbox 或最近位置匹配。二次原生读取及源/副本 hash/Saved 校验后才登记 owned 和工作绑定。
 
