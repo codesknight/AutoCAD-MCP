@@ -58,3 +58,7 @@ file_progress 区分 grant_reserving/copy_prepared/copied_unverified/open_dispat
 Cader 应在保存时持久化新 snapshot/source 指纹及原执行账本，恢复时核对请求、新绑定和全量映射，再建立新任务实例；原 committed 不重派，unknown 先对账，原 quality=false 和过期视觉结论不能升级。最终仍由原始整图/源账本和独立 verifier 验收。
 
 用户提供的 attempt17 原快照含 3014 个实体，但全部缺 Handle，且缺少文字对齐等新契约字段。因此本轮不能据此自动建立完整旧 ObjectID 映射；从文件重新采集得到的新快照也不能冒充原 writer 的历史冻结证据。详见[验证与接入缺口](../validation/2026-11-28-checkpoint-fork.md)。此协议和本地审核授权设计仍需 Cader 对齐，不能宣称 `/quality resume` 已可跨进程续绘。
+
+## 原writer PID复用（2026-11-29）
+
+可选的本地审核字段 writer_executable / cad_executable 指定原进程的已记录绝对可执行文件路径（不能由模型填入）。无该字段时仍严格要求PID不存在或原进程已退出。PID当前存活时，在同一有限查询权限进程句柄上读取真实可执行文件，并用文件身份比较：仅与经审核的原可执行文件不同，才能证明该PID已被另一个进程复用。相同可执行文件、路径不合法、文件缺失、查询失败或拒绝访问均不能解除拒绝；同程序PID复用仍保守拒绝。复制前及完整映射后均重新检查。不终止复用PID的新进程，不使用进程名字符串猜测死亡，不改变未知写入审核。

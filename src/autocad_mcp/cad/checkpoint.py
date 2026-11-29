@@ -172,7 +172,28 @@ def match(expected, actual):
     return mapping
 
 
-def require_dead(pid):
+def _process_image_path(handle):
+    """Read the image of this held process object with limited query rights."""
+    import ctypes
+    from ctypes import wintypes
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    query = kernel.QueryFullProcessImageNameW
+    query.argtypes = [
+        wintypes.HANDLE,
+        wintypes.DWORD,
+        wintypes.LPWSTR,
+        ctypes.POINTER(wintypes.DWORD),
+    ]
+    query.restype = wintypes.BOOL
+    buffer = ctypes.create_unicode_buffer(32768)
+    size = wintypes.DWORD(len(buffer))
+    if not query(int(handle), 0, buffer, ctypes.byref(size)):
+        raise OSError(ctypes.get_last_error(), "QueryFullProcessImageNameW failed")
+    return buffer.value
+
+
+def require_dead(pid, expected_executable=None):
     import pywintypes
     import win32api
     import win32con
@@ -180,6 +201,18 @@ def require_dead(pid):
 
     if type(pid) is not int or pid <= 0:
         raise ValueError("CHECKPOINT_OWNER_PID_REQUIRED")
+    expected = None
+    if expected_executable is not None:
+        if not isinstance(expected_executable, str):
+            raise ValueError("CHECKPOINT_OWNER_IMAGE_INVALID")
+        expected = Path(expected_executable)
+        if (
+            not expected.is_absolute()
+            or not expected.is_file()
+            or expected.is_symlink()
+            or getattr(expected.stat(), "st_file_attributes", 0) & 1024
+        ):
+            raise ValueError("CHECKPOINT_OWNER_IMAGE_INVALID")
     try:
         # GetExitCodeProcess requires only limited query rights on supported
         # Windows versions. An exited process object may reject broader rights
@@ -193,9 +226,31 @@ def require_dead(pid):
         raise ValueError("CHECKPOINT_OWNER_STATE_UNAVAILABLE") from error
     try:
         if win32process.GetExitCodeProcess(handle) == 259:
+            if expected is not None:
+                try:
+                    actual = _process_image_path(handle)
+                    if not os.path.samefile(expected, actual):
+                        # A process cannot replace its executable image while
+                        # retaining its kernel process object. A DIFFERENT image
+                        # proves PID reuse, not continued life of the old owner.
+                        return dict(
+                            pid=pid,
+                            state="reused_by_different_image",
+                            expected_executable=str(expected),
+                            actual_executable=actual,
+                        )
+                except OSError as error:
+                    raise ValueError("CHECKPOINT_OWNER_STATE_UNAVAILABLE") from error
             raise ValueError("CHECKPOINT_OWNER_STILL_RUNNING")
     finally:
         handle.Close()
+
+
+def require_retired_owner(grant, key):
+    image_key = key.removesuffix("_pid") + "_executable"
+    if image_key in grant:
+        return require_dead(grant[key], grant[image_key])
+    return require_dead(grant[key])
 
 
 @contextmanager
@@ -260,7 +315,7 @@ def fork(service, grant_id):
         ):
             raise ValueError("CHECKPOINT_EXECUTION_EVIDENCE_CHANGED")
         for key in ("writer_pid", "cad_pid"):
-            require_dead(grant[key])
+            require_retired_owner(grant, key)
         source = Path(grant["source_path"])
         allowed = validated_directory(grant["source_root"])
         validated_directory(str(source.parent))
@@ -379,7 +434,7 @@ def fork(service, grant_id):
             ):
                 raise ValueError("CHECKPOINT_CHANGED_DURING_VERIFICATION")
             for key in ("writer_pid", "cad_pid"):
-                require_dead(grant[key])
+                require_retired_owner(grant, key)
             # Only the verified production path can grant ownership.
             space = prop(doc, "ModelSpace")
             service.connection.document = doc

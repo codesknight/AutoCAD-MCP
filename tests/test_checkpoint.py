@@ -391,6 +391,71 @@ def test_postflight_failure_revokes_owned_and_invalidates_result(recovery, monke
     assert not result["receipt"]["file_result"]["binding_valid"]
 
 
+@pytest.mark.parametrize("state", ["different", "same", "query-error", "missing-image"])
+def test_optional_reviewed_image_disambiguates_pid_reuse_fail_closed(
+    monkeypatch, tmp_path, state
+):
+    import win32api
+    import win32process
+
+    old = tmp_path / "original-node.exe"
+    old.write_bytes(b"original")
+    other = tmp_path / "other-chrome.exe"
+    other.write_bytes(b"different")
+    closed = []
+    handle = SimpleNamespace(Close=lambda: closed.append(True))
+    monkeypatch.setattr(win32api, "OpenProcess", lambda *args: handle)
+    monkeypatch.setattr(win32process, "GetExitCodeProcess", lambda h: 259)
+
+    def image(h):
+        assert h is handle
+        if state == "query-error":
+            raise OSError("denied")
+        return str(
+            old
+            if state == "same"
+            else tmp_path / "missing.exe"
+            if state == "missing-image"
+            else other
+        )
+
+    monkeypatch.setattr(cp, "_process_image_path", image)
+    if state == "different":
+        assert cp.require_dead(12345, str(old))["state"] == "reused_by_different_image"
+    else:
+        with pytest.raises(
+            ValueError, match="OWNER_STILL_RUNNING|OWNER_STATE_UNAVAILABLE"
+        ):
+            cp.require_dead(12345, str(old))
+    assert closed == [True]
+
+
+@pytest.mark.parametrize("image", [None, "relative.exe", 42])
+def test_pid_image_evidence_never_turns_live_or_invalid_owner_into_dead(
+    monkeypatch, image
+):
+    import win32api
+    import win32process
+
+    monkeypatch.setattr(
+        win32api, "OpenProcess", lambda *args: SimpleNamespace(Close=lambda: None)
+    )
+    monkeypatch.setattr(win32process, "GetExitCodeProcess", lambda h: 259)
+    with pytest.raises(ValueError, match="OWNER_STILL_RUNNING|OWNER_IMAGE_INVALID"):
+        cp.require_dead(12345, image)
+
+
+def test_optional_image_checked_before_copy_and_after_mapping(recovery, monkeypatch):
+    calls = []
+    r = recovery
+    r.grant["writer_executable"] = "operator-reviewed-image"
+    monkeypatch.setattr(cp, "require_dead", lambda *args: calls.append(args))
+    result = r.call()
+    assert result["receipt"]["status"] == "succeeded"
+    expected = (r.grant["writer_pid"], "operator-reviewed-image")
+    assert calls.count(expected) == 2
+
+
 def test_real_mcp_transport_fork_and_reconciliation(recovery, monkeypatch):
     import asyncio
 
