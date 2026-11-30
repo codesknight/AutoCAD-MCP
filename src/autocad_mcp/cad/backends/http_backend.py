@@ -156,6 +156,8 @@ class HTTPBackend:
 
     def execute(self, operation, payload, *, request_id=None, expected_revision=None):
         operation_signature(operation).bind(**payload)
+        if operation == "export_current_view" and payload.get("include_plot_paper"):
+            raise UnsupportedOperationError("Plot paper observations are COM-only; no fallback")
         if operation == "export_current_view" and payload.get("entity_ids") is not None:
             raise UnsupportedOperationError("Selected-entity WMF capture is COM-only; no request sent")
         with self._lock:

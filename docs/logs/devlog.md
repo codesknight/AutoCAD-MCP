@@ -669,3 +669,8 @@ cd D:\LiuYanhong\Projects\BISHE\data\Models
 
 
 2026-12-01：Native批次选择集候选383项离线通过、34skip；原始4121实体只读副本实际隐藏COM导出/恢复和Cader GDI渲染通过。旧ZoomWindow诊断unknown独立保留。未完成真实模型整图验收，详细见validation/2026-12-01-native-selection-capture.md。
+
+
+2026-12-01 / Cader BUG186：复用capture/1增加打印前后纯只读纸幅/边距/单位/原点/窗口/缩放观测，不推断全局像素归属；原始大图两个比例实机读回/恢复及Cader Native顶点落墨验证通过，385离线通过34skip，整图未验收。见validation/2026-12-01-plot-paper-evidence.md。
+
+纸幅观测改为兼容性opt-in：默认false不扩充旧严格客户端回执，仅COM协商客户端请求true，HTTP派发前拒绝。最终386通过34skip，原始图两种比例opt-in实机确认。

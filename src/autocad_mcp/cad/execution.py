@@ -183,6 +183,7 @@ def support_matrix(backend, native=None):
                             overwrite=False,atomic_with_entities=False),
         capture=dict(receipt_contract="autocad-capture/1" if not http else None,
                      state_restoration=not http, pixel_to_cad="unavailable",
+                     plot_paper_observations=not http,
                      selected_entity_contract="autocad-entity-capture/1" if not http else None,
                      selected_entity_format="WMF" if not http else None,
                      selected_entity_limit=64 if not http else 0),

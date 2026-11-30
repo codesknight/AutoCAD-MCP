@@ -105,7 +105,7 @@ def signature(layout):
 
 
 def export_view(connection, file_path, timeout, wait_file, request_id="", *,
-                world_window=None, min_long_edge=0):
+                world_window=None, min_long_edge=0, include_plot_paper=False):
     if not file_path:
         directory = os.path.join(tempfile.gettempdir(), "autocad_mcp_exports")
         os.makedirs(directory, exist_ok=True)
@@ -279,11 +279,27 @@ def export_view(connection, file_path, timeout, wait_file, request_id="", *,
                 raise RuntimeError("CAD_CAPTURE_WINDOW_NOT_APPLIED")
             evidence["view_evidence"]["configuration_verified"] = True
             evidence["view_evidence"]["dcs_window"] = configured["window"]
+            if include_plot_paper:
+                from autocad_mcp.cad.plot_paper import observe_plot_paper
+                evidence["view_evidence"]["plot_paper"] = observe_plot_paper(layout, configured)
         evidence["stage"] = "plot"
         if not mutate("plot_to_file", lambda: plot_file(file_path)):
             raise RuntimeError("CAD_PLOT_REJECTED")
         evidence["stage"] = "artifact"
         wait_file(file_path, timeout)
+        if evidence.get("view_evidence") and "plot_paper" in evidence["view_evidence"]:
+            from autocad_mcp.cad.plot_paper import observe_plot_paper
+            try:
+                after_paper = observe_plot_paper(layout, signature(layout))
+                before_paper = evidence["view_evidence"]["plot_paper"]
+                if before_paper.get("observed") and before_paper == after_paper:
+                    before_paper["verified_after_plot"] = True
+                else:
+                    evidence["view_evidence"]["plot_paper"] = {
+                        "observed": False, "reason": "PLOT_PAPER_CHANGED_OR_UNAVAILABLE"}
+            except Exception:
+                evidence["view_evidence"]["plot_paper"] = {
+                    "observed": False, "reason": "PLOT_PAPER_POSTCHECK_UNAVAILABLE"}
     except Exception as error:
         original = error
         evidence["error"] = {"type": type(error).__name__, "message": str(error),

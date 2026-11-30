@@ -252,3 +252,6 @@ COM连接不再隐式造图。显式new_drawing只读解析Add原生元数据并
 ## Native selected-entity evidence (2026-12-01)
 
 COM export_current_view optionally accepts entity_ids (1..64 distinct model-space IDs), a containing WCS world_window and a new .wmf output. A nonempty private selection is exported once, followed by view/background/selection restoration and strict selected Native checks; request_id binds autocad-entity-capture/1. It never erases entities or saves DWG. Unknown ACK is never replayed. This identity aid is not full drawing evidence or an exact pixel transform; clients still require raw PNG and independent acceptance. HTTP rejects before bridge dispatch. See docs/validation/2026-12-01-native-selection-capture.md.
+
+
+Local PNG capture receipts may include read-only plot_paper observations verified before and after plotting (paper dimensions/margins/units/origin/window/scale). Missing or changed facts are explicitly unavailable, not an inferred transform. Existing PNG/restoration/ACK behavior remains. Clients must verify applicable framing and keep full drawing acceptance separate. See docs/validation/2026-12-01-plot-paper-evidence.md.
