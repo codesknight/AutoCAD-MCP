@@ -674,3 +674,8 @@ cd D:\LiuYanhong\Projects\BISHE\data\Models
 2026-12-01 / Cader BUG186：复用capture/1增加打印前后纯只读纸幅/边距/单位/原点/窗口/缩放观测，不推断全局像素归属；原始大图两个比例实机读回/恢复及Cader Native顶点落墨验证通过，385离线通过34skip，整图未验收。见validation/2026-12-01-plot-paper-evidence.md。
 
 纸幅观测改为兼容性opt-in：默认false不扩充旧严格客户端回执，仅COM协商客户端请求true，HTTP派发前拒绝。最终386通过34skip，原始图两种比例opt-in实机确认。
+
+## 2026-12-01
+
+- Cader真实大图联合回归出现截图返回INVALID_TOOL_OUTPUT；原执行日志查询显示succeeded/completed，保留全部未知记录、不重放。确认capture.plain会将微小负数舍入为-0.0，DSH严格JSON消费者拒绝。仅规范已经舍入为零的值，非零精度/符号及非有限数拒绝保持。原完整响应缺失，不能断言已唯一定位本次线上非法字段。
+- 新增9项捕获JSON数字测试；工作树PYTHONPATH=src运行pytest：395 passed、34 skipped；定向28 passed。Cader实际stdio/DSH边界fixture复现负零拒绝、正零通过。未启用真实CAD写入测试；旧owner/原图/屏障保留，整图未验收。

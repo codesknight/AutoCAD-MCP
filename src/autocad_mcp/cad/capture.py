@@ -35,7 +35,11 @@ def plain(value):
     if isinstance(value, float):
         if not math.isfinite(value):
             raise ValueError("CAD_CAPTURE_NONFINITE_STATE")
-        return round(value, 9)
+        rounded = round(value, 9)
+        # Plot origins/margins can contain tiny negative roundoff. Python JSON
+        # preserves -0.0, which strict lossless JSON consumers reject. Keep the
+        # existing precision; canonicalize only values already rounded to zero.
+        return 0.0 if rounded == 0 else rounded
     if value is None or isinstance(value, (str, bool, int)):
         return value
     raise TypeError("CAD_CAPTURE_NON_DATA_STATE")
