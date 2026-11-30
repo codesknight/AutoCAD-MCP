@@ -37,17 +37,23 @@ def register(mcp: FastMCP) -> None:
     @mcp.tool()
     def export_current_view(file_path: str = "", request_id: str = "",
                             world_window: list[float] | None = None,
-                            min_long_edge: int = 0) -> CallToolResult:
+                            min_long_edge: int = 0,
+                            entity_ids: list[int] | None = None) -> CallToolResult:
         """把当前 AutoCAD 模型布局全图导出成 PNG；纸布局在修改前拒绝，不自动切换。
         不填 file_path 会生成临时路径。可选 request_id 关联打印状态恢复证据，
         不是重放授权。成功返回路径，关联调用附恢复回执；失败保留阶段及恢复证据。
         world_window=[xmin,ymin,xmax,ymax]可指定WCS XY平面局部窗口（仅俯视、无扭转）；
         min_long_edge=0沿用默认，512..4096选择真实PNG介质像素，不作插值放大。
+        COM可选entity_ids（1..64个非重复模型空间实体）仅导出这些实体的原生WMF，
+        此时file_path须是新.wmf路径，world_window须完整包含目标；返回选择集/视图恢复证据。
+        WMF是实体身份辅助证据，不是完整图纸或精确像素到CAD变换，仍需原始PNG验收。
         """
         try:
             controller = get_controller()
             options = ({"world_window": world_window, "min_long_edge": min_long_edge}
                        if world_window is not None or min_long_edge else {})
+            if entity_ids is not None:
+                options["entity_ids"] = entity_ids
             value = (controller.export_current_view(file_path or None, request_id=request_id, **options)
                      if request_id else controller.export_current_view(file_path or None, **options))
             payload = value if isinstance(value, dict) else {"result": value}

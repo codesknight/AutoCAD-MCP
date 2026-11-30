@@ -292,12 +292,18 @@ class CADController:
 
     def export_current_view(self, file_path: str | None = None, timeout: float = 30.0,
                             request_id: str = "", world_window: list[float] | None = None,
-                            min_long_edge: int = 0) -> str | dict:
+                            min_long_edge: int = 0,
+                            entity_ids: list[int] | None = None) -> str | dict:
         """Export the model layout once, restoring and verifying native plot state.
 
         A correlated caller receives the restoration receipt as plain data.
         Legacy callers retain the successful path string.
         """
+        if entity_ids is not None:
+            from autocad_mcp.cad.entity_capture import export_entities
+            return export_entities(self.connection, file_path, timeout,
+                                   self._wait_for_stable_file, request_id,
+                                   entity_ids, world_window)
         from autocad_mcp.cad.capture import export_view
         return export_view(self.connection, file_path, timeout,
                            self._wait_for_stable_file, request_id,

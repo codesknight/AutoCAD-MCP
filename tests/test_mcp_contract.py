@@ -20,6 +20,27 @@ def stable_schema(tool):
     return {key: tool.get(key) for key in ("name", "description", "inputSchema", "outputSchema")}
 
 
+def test_actual_mcp_selected_entity_export_routes_explicit_scope(monkeypatch):
+    from autocad_mcp.tools import document_tools
+    calls = []
+    class Controller:
+        def export_current_view(self, path, **kwargs):
+            calls.append((path, kwargs))
+            return {'result': path, 'capture': {'fixture': True}}
+    monkeypatch.setattr(document_tools, 'get_controller', lambda: Controller())
+    async def run():
+        async with create_connected_server_and_client_session(mcp) as client:
+            result = await client.call_tool('export_current_view', dict(
+                file_path='target.wmf', request_id='selected-fixture',
+                entity_ids=[7, 8], world_window=[0, 0, 20, 10]))
+            assert not result.isError
+            assert result.structuredContent['result'] == 'target.wmf'
+    asyncio.run(run())
+    assert calls == [('target.wmf', {'request_id': 'selected-fixture',
+                     'world_window': [0.0, 0.0, 20.0, 10.0], 'min_long_edge': 0,
+                     'entity_ids': [7, 8]})]
+
+
 def normalized(value):
     # Coordinate tuples in Python intentionally correspond to JSON arrays.
     return json.loads(json.dumps(value))

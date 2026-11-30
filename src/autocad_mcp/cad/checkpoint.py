@@ -55,32 +55,29 @@ def snapshot(document):
     rows = []
     for index in range(prop(space, "Count")):
         entity = retry_read(lambda: method(space, "Item")(index))
-        kind = prop(entity, "ObjectName")
-        if kind not in FIELDS:
-            raise ValueError("CHECKPOINT_UNSUPPORTED_ENTITY: " + kind)
-        fields = {name: plain(prop(entity, name)) for name in COMMON + FIELDS[kind]}
-        if kind == "AcDb2dPolyline" and fields["Type"] != 0:
-            raise ValueError("CHECKPOINT_UNSUPPORTED_FITTED_POLYLINE")
-        if kind in {"AcDbPolyline", "AcDb2dPolyline"}:
-            count = len(fields["Coordinates"]) // (2 if kind == "AcDbPolyline" else 3)
-            fields["Bulges"] = [
-                plain(retry_read(lambda i=i: method(entity, "GetBulge")(i)))
-                for i in range(count)
-            ]
-            fields["Widths"] = [
-                retry_read(lambda i=i: widths(entity, i)) for i in range(count)
-            ]
-        rows.append(
-            dict(
-                object_id=str(prop(entity, "ObjectID")),
-                handle=prop(entity, "Handle").upper(),
-                type=kind,
-                fields=fields,
-            )
-        )
+        rows.append(entity_snapshot(entity))
     if prop(space, "Count") != len(rows):
         raise ValueError("CHECKPOINT_CHANGED_DURING_OBSERVATION")
     return dict(contract=VERSION, scope="model_space", entities=rows)
+
+
+def entity_snapshot(entity):
+    """The same required fields for one entity; not a full-document snapshot."""
+    kind = prop(entity, "ObjectName")
+    if kind not in FIELDS:
+        raise ValueError("CHECKPOINT_UNSUPPORTED_ENTITY: " + kind)
+    fields = {name: plain(prop(entity, name)) for name in COMMON + FIELDS[kind]}
+    if kind == "AcDb2dPolyline" and fields["Type"] != 0:
+        raise ValueError("CHECKPOINT_UNSUPPORTED_FITTED_POLYLINE")
+    if kind in {"AcDbPolyline", "AcDb2dPolyline"}:
+        count = len(fields["Coordinates"]) // (2 if kind == "AcDbPolyline" else 3)
+        fields["Bulges"] = [
+            plain(retry_read(lambda i=i: method(entity, "GetBulge")(i)))
+            for i in range(count)
+        ]
+        fields["Widths"] = [retry_read(lambda i=i: widths(entity, i)) for i in range(count)]
+    return dict(object_id=str(prop(entity, "ObjectID")),
+                handle=prop(entity, "Handle").upper(), type=kind, fields=fields)
 
 
 def widths(entity, index):

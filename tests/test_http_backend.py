@@ -12,6 +12,14 @@ from autocad_mcp.cad.errors import BackendClosedError, UnsupportedOperationError
 TOKEN = "unit-test-token-" * 4
 
 
+def test_selected_entity_export_is_rejected_before_bridge_connection(setup_backend):
+    backend, bridge = setup_backend
+    before = len(bridge.calls)
+    with pytest.raises(UnsupportedOperationError, match='COM'):
+        backend.execute('export_current_view', {'entity_ids': [7], 'file_path': 'target.wmf'})
+    assert len(bridge.calls) == before
+
+
 def test_explicit_batch_returns_identity_without_changing_legacy_binding(setup_backend):
     backend,bridge=setup_backend
     def response(data):
