@@ -5,6 +5,8 @@ existing ones.
 
 import math
 
+from pydantic import StrictInt
+
 import pythoncom
 import win32com.client
 
@@ -287,6 +289,12 @@ class CADQuery:
             return entity
         except pythoncom.com_error as exc:
             raise KeyError(f"未找到 ObjectID={object_id} 的实体") from exc
+
+    def query_entity_presence(self, object_ids: list[StrictInt]) -> dict:
+        """Read requested IDs only; complete native ID enumeration, no geometry."""
+        from autocad_mcp.cad.entity_presence import observe_entity_presence
+
+        return observe_entity_presence(self.connection, object_ids)
 
     def query_entities(self, entity_type: str | None = None) -> list[dict]:
         dxf_filter = (

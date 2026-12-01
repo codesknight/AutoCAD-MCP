@@ -11,10 +11,10 @@ from threading import RLock
 VERSION = "autocad-execution/1"
 SUPPORTED = frozenset({"new_document", "draw_line", "draw_circle", "draw_text", "draw_polyline",
                        "move_entity", "refit_text", "delete_entity", "save_drawing",
-                       "get_entity", "query_entities", "export_current_view",
+                       "get_entity", "query_entities", "query_entity_presence", "export_current_view",
                        "save_document_artifact","reopen_document_artifact","query_verification_entities",
                        "fork_checkpoint", "get_checkpoint_snapshot"})
-READS = frozenset({"get_entity", "query_entities","query_verification_entities", "get_checkpoint_snapshot"})
+READS = frozenset({"get_entity", "query_entities", "query_entity_presence","query_verification_entities", "get_checkpoint_snapshot"})
 _trace = ContextVar("cad_execution_trace", default=None)
 
 

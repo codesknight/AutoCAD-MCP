@@ -17,6 +17,7 @@ CONTROLLER_OPERATIONS = frozenset({
 })
 QUERY_OPERATIONS = frozenset({
     "list_layers", "query_entities", "query_entities_in_region", "get_entity",
+    "query_entity_presence",
     "delete_entity", "move_entity", "rotate_entity", "copy_entity", "scale_entity",
     "mirror_entity", "get_block_attributes", "set_block_attribute",
     "bulk_get_block_attributes", "bulk_set_block_attributes", "validate_block_attributes",
