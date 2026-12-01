@@ -1,0 +1,9 @@
+# 成功截图的原终态保留完整恢复证明
+
+与Cader #20联合，2026-12-01。原始大图真实回归发生客户端截图超时，原journal随后返回succeeded/completed和全部恢复ACK，但成功状态不带完整capture证明。原Cader无法安全解除unknown；磁盘PNG和Native动作ACK不替代完整恢复证明。
+
+复用现有ExecutionJournal：成功export_current_view将结构化capture放入receipt.native_detail，lookup深拷贝并沿用backend lifetime、600秒TTL和容量约束。没有新MCP工具、schema必填项、重拍或自动写重放。原失败native_detail行为保留。
+
+本地pytest396通过/34实机项跳过。新增确定性测试确认完整成功详情可原请求只读查询、返回值/源对象改动不能污染journal、原生操作只执行一次。Cader1191项离线及smoke见其开发记录；不是修复版真实模型/整图通过。
+
+旧实机服务已经加载旧代码，旧回执没有完整native_detail，不事后拼造。独立只读确认当前4057实体、4056基线字段未改、新文字方向正确、布局恢复，但Saved=false和Cader原unknown保留；原窗口及全部屏障保持。新版本完整联合回归仍待受控恢复，草稿PR保持开放。

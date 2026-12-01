@@ -659,3 +659,23 @@ cd D:\LiuYanhong\Projects\BISHE\data\Models
 - 全量342 passed/34 skipped，新增25项fixture/内存MCP/真实Windows锁与PID负例；触及Python I/F检查通过，旧44工具schema/成功结果兼容。只更新显式执行工具描述，不新增工具名，不修改Cader代码、旧屏障或用户Web/训练资料/图片。
 - 原始大图3014实体（2928二维多段线/86文字）只读Native读取通过；基于新采集完整快照的生产fork实机回归映射3014项、源文件不变、quality=false。原始只读遇忙与首轮Open ACK后观测失败保留，读操作有界重试不重放Open；自建624/30472/38128/24604全部正常退出，OS无acad残留。
 - 原attempt17冻结快照全部缺Handle及部分必需字段，因此不能把新观察的ObjectID映射当作旧账本恢复；未运行Cader真实模型续绘/最终独立验收，候选不合并为已完成恢复。版本化契约与协同缺口见design/checkpoint-fork.md、validation/2026-11-28-checkpoint-fork.md。
+
+## 2026-11-30
+
+- Cader联合大图续验发现两个实际source-gap评审无法把批次实体定位到原始PNG；COM窗口回执明确pixel_to_world=null，不能伪造精确像素映射。本分支从46ef2a4隔离创建，原工作区web/资料未改。
+- 实验复用严格Native单实体字段、COM分层及单次NativeAction追踪，给现有export_current_view增加可选entity_ids的WMF选择集证据；PNG旧入口保持，HTTP在请求前拒绝此COM功能。选择集、背景、视图逐项恢复核对，实体无写操作；不宣称原始截图的精确像素变换。
+- 原始4121实体保存文件的只读副本实机原型导出/状态恢复/选集清理通过，原文件与原任务Saved保持。首次纯数据归一错误在变更前拒绝；一次隐藏窗口ZoomWindow调用未获ACK，单独保留诊断PID64956及全部证据、不重放；最后改用ActiveViewport的受控属性设置，隐藏窗口下成功产生有真实笔画的WMF。一次不调整视图的空白WMF原型仅留失败证据，不能用于验收。GDI解码使用Cader现有Pillow环境，未修改PowerShell脚本策略。
+- 当前仍是候选实现，单元/正式MCP适配/Cader受控视觉接入、真实模型续验及最终整图/DWG未完成。原始证据在Cader私有native-target-diagnostic01/02和native-target-prototype01..06记录，不提交私图。
+
+
+2026-12-01：Native批次选择集候选383项离线通过、34skip；原始4121实体只读副本实际隐藏COM导出/恢复和Cader GDI渲染通过。旧ZoomWindow诊断unknown独立保留。未完成真实模型整图验收，详细见validation/2026-12-01-native-selection-capture.md。
+
+
+2026-12-01 / Cader BUG186：复用capture/1增加打印前后纯只读纸幅/边距/单位/原点/窗口/缩放观测，不推断全局像素归属；原始大图两个比例实机读回/恢复及Cader Native顶点落墨验证通过，385离线通过34skip，整图未验收。见validation/2026-12-01-plot-paper-evidence.md。
+
+纸幅观测改为兼容性opt-in：默认false不扩充旧严格客户端回执，仅COM协商客户端请求true，HTTP派发前拒绝。最终386通过34skip，原始图两种比例opt-in实机确认。
+
+## 2026-12-01
+
+- Cader真实大图联合回归出现截图返回INVALID_TOOL_OUTPUT；原执行日志查询显示succeeded/completed，保留全部未知记录、不重放。确认capture.plain会将微小负数舍入为-0.0，DSH严格JSON消费者拒绝。仅规范已经舍入为零的值，非零精度/符号及非有限数拒绝保持。原完整响应缺失，不能断言已唯一定位本次线上非法字段。
+- 新增9项捕获JSON数字测试；工作树PYTHONPATH=src运行pytest：395 passed、34 skipped；定向28 passed。Cader实际stdio/DSH边界fixture复现负零拒绝、正零通过。未启用真实CAD写入测试；旧owner/原图/屏障保留，整图未验收。

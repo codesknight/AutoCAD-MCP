@@ -490,3 +490,30 @@ def test_new_document_label_uses_safe_property_read_without_repeating_add(failur
             assert calls["name"] == 20
     finally:
         backend.close()
+
+
+def test_successful_capture_retains_deep_copied_restoration_for_late_status(fixture_backend, monkeypatch):
+    from autocad_mcp.cad.execution import native_action
+
+    backend, session, binding = fixture_backend
+    capture = {"contract": "autocad-capture/1", "restoration_verified": True,
+               "cleanup_verified": True, "actions": [{"name": "restore_layout", "acknowledged": True}]}
+    calls = []
+
+    def export(**payload):
+        calls.append(payload)
+        native_action("plot", lambda: None)
+        return {"result": "fixture.png", "capture": capture}
+
+    monkeypatch.setattr(session.controller, "export_current_view", export)
+    result = backend.execute_evidenced("export_current_view", {"file_path": "fixture.png"},
+        request_id="late-capture", instance_id=binding["instance_id"], document_id=binding["document_id"])
+    assert result["receipt"]["status"] == "succeeded"
+    assert result["receipt"]["native_detail"] == capture
+    result["receipt"]["native_detail"]["restoration_verified"] = False
+    capture["cleanup_verified"] = False
+    status = backend.execution_status(binding["instance_id"], "late-capture")
+    assert status["native_detail"]["restoration_verified"] is True
+    assert status["native_detail"]["cleanup_verified"] is True
+    assert status["affected_entities"] == dict(created=[], modified=[], deleted=[], complete=True)
+    assert len(calls) == 1

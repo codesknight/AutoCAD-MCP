@@ -251,3 +251,11 @@ COM attach no longer implicitly creates drawings. Explicit new_drawing resolves 
 ### 原生局部截图（2026-11-27）
 
 COM的`export_current_view`可选`world_window=[xmin,ymin,xmax,ymax]`与`min_long_edge`，用于真实原生局部PNG及小字复核。提供`request_id`取得窗口/介质像素、打印前配置读回及状态恢复证据；只支持模型空间俯视、无扭转，不插值放大、不覆盖文件。旧全图调用兼容，未知请求不重放。接口与实际验证见[局部截图记录](docs/validation/2026-11-27-native-region-capture.md)。
+
+
+## Native selected-entity evidence (2026-12-01)
+
+COM export_current_view optionally accepts entity_ids (1..64 distinct model-space IDs), a containing WCS world_window and a new .wmf output. A nonempty private selection is exported once, followed by view/background/selection restoration and strict selected Native checks; request_id binds autocad-entity-capture/1. It never erases entities or saves DWG. Unknown ACK is never replayed. This identity aid is not full drawing evidence or an exact pixel transform; clients still require raw PNG and independent acceptance. HTTP rejects before bridge dispatch. See docs/validation/2026-12-01-native-selection-capture.md.
+
+
+Local PNG capture receipts may include read-only plot_paper observations verified before and after plotting (paper dimensions/margins/units/origin/window/scale). Missing or changed facts are explicitly unavailable, not an inferred transform. Existing PNG/restoration/ACK behavior remains. Clients must verify applicable framing and keep full drawing acceptance separate. See docs/validation/2026-12-01-plot-paper-evidence.md.
