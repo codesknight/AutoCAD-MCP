@@ -207,7 +207,11 @@ class COMBackend:
                         self._last_binding = copy_data(binding)
                 result_document=(result["document_id"] if operation=="reopen_document_artifact" else binding["document_id"])
                 self.journal.update(request_id, status="succeeded",stage="completed",observation="succeeded",
-                                    result_document_id=result_document,affected_entities=affected)
+                                    result_document_id=result_document,affected_entities=affected,
+                                    **({"native_detail": result["capture"]}
+                                       if operation == "export_current_view"
+                                       and isinstance(result, dict)
+                                       and isinstance(result.get("capture"), dict) else {}))
                 return dict(receipt=self.execution_status(self.instance_id, request_id), result=result)
         except Exception as error:
             if operation == "fork_checkpoint":
