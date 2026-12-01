@@ -1,0 +1,23 @@
+# 2026-12-02 — Optional ID-only deletion observation
+
+Cooperative work for Cader Issue20/BUG221 and the existing execution-evidence integration (draft MCP PR50). Actual large-source Cader attempt83 still uses adf8f45; each delete reads about four thousand geometric summaries and takes about30 seconds. This candidate avoids per-entity geometry properties while preserving complete native ID enumeration. The active old backend/worktree was not changed.
+
+Files: `cad/entity_presence.py`, QueryMixin, backend readonly operation registration, execution support matrix, pure and execution-boundary tests. No mutator, recovery grant, journal write classification or public-tool count changes.
+
+Actual offline results in the isolated `codex/com-entity-presence` worktree: targeted68 passed; full `python -m pytest -q`420 passed,34 skipped (52.75s). Twenty helper cases cover4001 IDs, empty ModelSpace, strict inputs, malformed/duplicate Native IDs, count changes, incomplete enumeration, getter/iterator failures and changed documents. Four COMBackend-boundary cases cover successful readonly evidence and strict bool/float/string rejection with no native mutation. These are fixtures, not real CAD timings.
+
+The first full invocation was run from the Cader directory and failed collection of repository `scripts`/`benchmarks`; the retained failure was corrected by using the MCP worktree as cwd, then the full suite passed. No product logic was relaxed to fix collection. Cader adapter/typecheck,1388 Node tests and smoke also passed.
+
+Real CAD latency, end-to-end capability negotiation and original35-window/global/final-DWG acceptance remain pending safe cold deployment from a strictly verified Saved checkpoint. Do not report speedup, whole-task acceptance or merge readiness from these offline results. Raw private source images, full Native snapshots and logs stay in Cader's private `.cader/runs/whole-sheet-20261127/bug221-*` evidence.
+
+## Subsequent real COM helper measurement
+
+After attempt83 reached a known completed transaction, independent strict current/reopened snapshots verified3941 entities,3940 untouched baseline entities and the exact new source-label target, Saved and0unknown (297250ms, no extra Open/SaveAs/Close/Activate). While that owner remained paused, a separate readonly helper measurement on its verified dedicated CAD PID enumerated3941 IDs in17688ms and correctly partitioned a known present and an ACK-deleted ID. Saved/file SHA remained unchanged; no mutator or view call. Evidence: `attempt-83/entity-presence-native-measurement.json` and `saved-checkpoint-proof-before84/report.json` in the private Cader run directory.
+
+This is actual COM helper evidence, not an observed MCP transport receipt or a complete-delete speedup measurement. After normal reviewed owner/CAD shutdown, attempt84 started one new checkpoint-fork request with this MCP candidate and Cader be06c18. Both repositories' push/PR CI are green; cooperative draft PR51 remains unmerged. End-to-end new-operation readback and whole drawing acceptance are still pending. Original unknown/barrier evidence and six historical CAD instances are retained.
+
+## Actual Cader-selected delete → observed presence chain
+
+At07:54, attempt85's actual imported six MCP modules were bound to the current service instance and matched reviewed163b444 file hashes before its one-use restore. Main then selected a source-label replacement, created Native TEXT and began deleting its old owned glyph paths. The first two ACKed deletes were independently read through the advertised observed `query_entity_presence` operation and strictly parsed by Cader as `affected_entity_absence`, with total delete+postread15462ms and17605ms. Complete ModelSpace ID counts were3941/3940, exact targets absent, same document and successful Native ACK; no full drawing cache refresh and0unknown at that observation.
+
+This is real end-to-end Cader/MCP/COM evidence, distinct from the prior standalone helper timing. Raw receipts/observations remain in private `attempt-85/.cader/runs/execution-*/execution.jsonl`; no private drawing content is published. The batch is still in progress, and local visual/all35 original windows/global/final saved-DWG acceptance are separate and incomplete. Draft PR51 remains unmerged. A private startup provenance logger initially collided before any restore request (0operations, no grant claim); its old failure was retained, unused authorization withdrawn with original bytes preserved, and a separately reviewed boot-only retry now records per-instance module provenance. This was not a replay of a dispatched or unknown CAD request.

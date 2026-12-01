@@ -517,3 +517,30 @@ def test_successful_capture_retains_deep_copied_restoration_for_late_status(fixt
     assert status["native_detail"]["cleanup_verified"] is True
     assert status["affected_entities"] == dict(created=[], modified=[], deleted=[], complete=True)
     assert len(calls) == 1
+
+
+def test_entity_presence_is_an_observed_read_without_native_actions(fixture_backend, monkeypatch):
+    backend, session, binding = fixture_backend
+    space = session.connection.document.ModelSpace
+    monkeypatch.setattr(type(space), "Count", property(lambda self: len(self)), raising=False)
+    space.extend([SimpleNamespace(ObjectID=17), SimpleNamespace(ObjectID=42)])
+    value = backend.execute_evidenced("query_entity_presence", {"object_ids": [42, 99]},
+        instance_id=binding["instance_id"], document_id=binding["document_id"], request_id="presence-read")
+    assert value["receipt"]["status"] == "succeeded"
+    assert value["receipt"]["native_actions"] == []
+    assert not value["receipt"]["native_invoked"]
+    assert value["receipt"]["affected_entities"] == dict(created=[], modified=[], deleted=[], complete=True)
+    assert value["result"]["present_object_ids"] == ["42"]
+    assert value["result"]["absent_object_ids"] == ["99"]
+    assert value["result"]["document_id"] == binding["document_id"]
+    assert "query_entity_presence" in backend.capabilities()["evidence_support"]["execution_receipts"]["operations"]
+
+
+@pytest.mark.parametrize("ids", [[True], [1.0], ["1"]])
+def test_entity_presence_strict_ids_fail_before_native_reads(fixture_backend, ids):
+    backend, session, binding = fixture_backend
+    value = backend.execute_evidenced("query_entity_presence", {"object_ids": ids},
+        instance_id=binding["instance_id"], document_id=binding["document_id"], request_id="presence-invalid")
+    assert value["receipt"]["stage"] == "not_dispatched"
+    assert not value["receipt"]["native_invoked"]
+    assert value["result"] is None
